@@ -385,6 +385,7 @@ PATCHES = [
     ("apoc-jubilees", "8", 1, "was Rasu' eja,", "was Rasu'e-Yah,"),
     # the ending is the Name: "ja" is Yah
     ("apoc-jubilees", "8", 1, "was Rasu'eja,", "was Rasu'e-Yah,"),
+    ("yashar", "85", 51, "Beth-jesimoth", "Beth-Yahshimoth"),
     ("apoc-jubilees", "8", 21, "and Ma' edai,", "and Ma'edai,"),
     ("apoc-jubilees", "26", 27, "you carne,", "you came,"),
     ("apoc-judith", "12", 8, "she carne", "she came"),
