@@ -321,7 +321,7 @@ To change how one word is said, edit its line in `assets/pronunciation.js`
 changed are recorded again.
 
 ```bash
-pip install kokoro-onnx "misaki[en]" soundfile       # once; ffmpeg is needed too
+pip install -r scripts/narration-requirements.txt    # once; ffmpeg is needed too
 python3 scripts/narration_phonemes.py Yahuah Dawiḏ   # how a word will be said
 python3 scripts/narrate.py --sample --voice am_michael   # a one-minute voice sampler
 python3 scripts/narrate.py tehillim:23 bereshith:1-3     # some chapters
@@ -348,6 +348,14 @@ any static file host — with its address in the `"base"` field of
 The player fetches the timings and the audio from there. This repository
 carries a starter set of chapters so the feature can be heard at once, and
 `narration/samples/` holds the same one-minute sampler in four voices.
+
+**Recording it without your own computer.** `.github/workflows/narrate.yml`
+does the same job on GitHub's machines. It never runs by itself: open the
+repository's **Actions** tab → **Record narration** → **Run workflow**, choose
+a voice, and it splits the canon across sixteen machines (two to three
+hours each), then leaves one artifact, `narration-<voice>`, holding every
+mp3, its timings and the manifest — download it and upload the folder to
+wherever the recordings will live.
 
 The single-file `besorah-offline.html` cannot reach recordings (a page
 opened from disk may not fetch them), so it keeps the device voice.

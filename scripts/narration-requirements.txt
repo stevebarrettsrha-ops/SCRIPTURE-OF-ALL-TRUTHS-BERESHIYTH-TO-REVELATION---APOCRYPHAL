@@ -1,0 +1,7 @@
+# What scripts/narrate.py needs (the versions it was written and tested with).
+# ffmpeg must also be on the PATH. Python 3.10–3.13.
+kokoro-onnx==0.6.1
+misaki[en]==0.7.4
+num2words==0.5.14
+soundfile==0.14.0
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

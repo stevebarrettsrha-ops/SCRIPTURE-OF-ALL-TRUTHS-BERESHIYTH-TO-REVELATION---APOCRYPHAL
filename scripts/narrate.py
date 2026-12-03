@@ -2,11 +2,12 @@
 """Record the scripture in a natural voice — Kokoro narration, chapter by
 chapter, with every Hebrew word pronounced from the lexicon.
 
-    pip install kokoro-onnx "misaki[en]" soundfile        # once (ffmpeg too)
+    pip install -r scripts/narration-requirements.txt     # once (ffmpeg too)
     python3 scripts/narrate.py bereshith:1-3 tehillim:23  # some chapters
     python3 scripts/narrate.py bereshith                  # a whole book
     python3 scripts/narrate.py --all --shard 3/20         # the canon, in parts
-    python3 scripts/narrate.py --plan                     # how long it would be
+    python3 scripts/narrate.py --all --plan               # how long it would be
+    python3 scripts/narrate.py --manifest                 # re-list what is recorded
 
 For each chapter it writes, under  narration/<voice>/<book>/ :
 
@@ -224,7 +225,8 @@ def record(nar, book, cn, out_dir, fmt, bitrate, force=False):
 def write_manifest(out_dir, fmt):
     """List what is recorded, voice by voice, for the reader page."""
     voices = {}
-    for vdir in sorted(p for p in out_dir.iterdir() if p.is_dir()):
+    for vdir in sorted(p for p in out_dir.iterdir()
+                       if p.is_dir() and p.name != "samples"):
         books = {}
         for bdir in sorted(p for p in vdir.iterdir() if p.is_dir()):
             chs = sorted(int(f.stem) for f in bdir.glob("*.json")
@@ -326,10 +328,17 @@ def main():
                                                        "~/.cache/besorah-kokoro"))
     ap.add_argument("--force", action="store_true", help="record again even if unchanged")
     ap.add_argument("--plan", action="store_true", help="count words and hours; record nothing")
+    ap.add_argument("--manifest", action="store_true",
+                    help="only rebuild manifest.json from the recordings in --out")
     ap.add_argument("--sample", action="store_true",
                     help="record the one-minute voice sampler instead of chapters")
     ap.add_argument("--show", action="store_true", help="print what would be spoken, and its phonemes")
     args = ap.parse_args()
+    if args.manifest:
+        m = write_manifest(Path(args.out), args.format)
+        n = sum(len(c) for v in m["voices"].values() for c in v["books"].values())
+        print(f"manifest lists {n} chapter(s) in {len(m['voices'])} voice(s).")
+        return
     if args.sample:
         sample(Narrator(args.models, args.voice, args.speed), Path(args.out),
                args.format, "48k" if args.bitrate == "32k" else args.bitrate)
