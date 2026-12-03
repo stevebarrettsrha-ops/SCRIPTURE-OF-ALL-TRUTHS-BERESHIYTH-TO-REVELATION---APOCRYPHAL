@@ -382,7 +382,9 @@ PATCHES = [
     ("apoc-hermas", "38", 2, "is evit", "is evil"),
     ("apoc-hermas", "89", 4, "which carne", "which came"),
     ("apoc-hermas", "106", 3, "<span class=\"dn\">Aluahim</span> cheifest", "<span class=\"dn\">Aluahim</span> chiefest"),
-    ("apoc-jubilees", "8", 1, "was Rasu' eja,", "was Rasu'eja,"),
+    ("apoc-jubilees", "8", 1, "was Rasu' eja,", "was Rasu'e-Yah,"),
+    # the ending is the Name: "ja" is Yah
+    ("apoc-jubilees", "8", 1, "was Rasu'eja,", "was Rasu'e-Yah,"),
     ("apoc-jubilees", "8", 21, "and Ma' edai,", "and Ma'edai,"),
     ("apoc-jubilees", "26", 27, "you carne,", "you came,"),
     ("apoc-judith", "12", 8, "she carne", "she came"),
