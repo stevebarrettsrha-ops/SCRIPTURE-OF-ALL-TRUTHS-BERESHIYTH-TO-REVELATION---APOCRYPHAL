@@ -195,7 +195,6 @@ DIVINE = [
     ("Christ",            "Mashiach"),
     ("Messiah",           "Mashiach"),
     ("Elohim",            "Aluahim"),
-    ("Eloah",             "Aluah"),      # the singular (אֱלוֹהַ)
     ("God",               "Aluahim"),
     ("Yisra’ĕl",          "Yasharal"),   # curly apostrophe (U+2019)
     ("Yisra'ĕl",          "Yasharal"),   # straight apostrophe (U+0027)

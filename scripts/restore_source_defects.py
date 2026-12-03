@@ -332,27 +332,20 @@ PATCHES = [
     # pass over every verse): scan misreads (carne for came, corne for come,
     # evit for evil), a footnote letter the print sets against a word and the
     # extraction welded on ("childswho", "Ludia,fa", "commandst"), words run
-    # together or broken at a line end ("themto", "Mits-rayim"), a compound
-    # name whose hyphen fell at a line break (Ben-Haḏaḏ), a space lost after
-    # punctuation, and a lowercase vocative "o". Each was read in its verse.
-    ("1dibre-hayamim", "4", 12, "forth BĕythRapha", "forth Bĕyth-Rapha"),
+    # together or broken at a line end ("themto", "Mits-rayim"), a space lost
+    # after punctuation, and a lowercase vocative "o". Each was read in its
+    # verse. Hebrew words are left exactly as the edition prints them.
     ("1dibre-hayamim", "25", 2, "of Asaph,who", "of Asaph, who"),
     ("1kepha", "1", 10, "deliverance theprophets", "deliverance the naḇi'im"),
-    ("1malakim", "20", 9, "of BenHaḏaḏ,", "of Ben-Haḏaḏ,"),
-    ("1malakim", "20", 16, "while BenHaḏaḏ", "while Ben-Haḏaḏ"),
     ("2corinthians", "8", 8, "your loveby", "your love by"),
     ("2corinthians", "8", 9, "your sake,so", "your sake, so"),
     ("2corinthians", "8", 11, "the work,that", "the work, that"),
     ("2corinthians", "11", 8, "from themto", "from them to"),
     ("2dibre-hayamim", "2", 3, "Ḥuram sover-eign", "Ḥuram sovereign"),
     ("2dibre-hayamim", "8", 13, "a year:The", "a year: The"),
-    ("2dibre-hayamim", "16", 2, "to BenHaḏaḏ", "to Ben-Haḏaḏ"),
     ("2dibre-hayamim", "22", 1, "of Yahrusha-layim", "of Yahrushalayim"),
     ("2dibre-hayamim", "26", 21, "a seperate", "a separate"),
-    ("2malakim", "6", 24, "that BenHaḏaḏ", "that Ben-Haḏaḏ"),
     ("2malakim", "16", 4, "the hills,and", "the hills, and"),
-    ("2malakim", "16", 7, "to TiḡlathPileser", "to Tiḡlath-Pileser"),
-    ("2malakim", "25", 27, "that EwilMeroḏaḵ", "that Ewil-Meroḏaḵ"),
     ("2timothy", "4", 1, "<span class=\"dn\">Yahusha</span> <span class=\"dn\">Mashiach</span>,who", "<span class=\"dn\">Yahusha</span> <span class=\"dn\">Mashiach</span>, who"),
     ("acts", "7", 15, "to Mits-rayim", "to Mitsrayim"),
     ("acts", "16", 14, "named Ludia,fa", "named Ludia, a"),
@@ -406,16 +399,12 @@ PATCHES = [
     ("bamidbar", "4", 21, "to Mosheh,saying,", "to Mosheh, saying,"),
     ("bamidbar", "6", 22, "to Mosheh,saying,", "to Mosheh, saying,"),
     ("bamidbar", "18", 13, "(<span class=\"dn\">YAHUAH</span>) <span class=\"hwhy\">HWHY</span>,are", "(<span class=\"dn\">YAHUAH</span>) <span class=\"hwhy\">HWHY</span>, are"),
-    ("bereshith", "4", 22, "bore TuḇalQayin, a smith of all kinds of tools in bronze and iron. And the sister of TuḇalQayin", "bore Tuḇal-Qayin, a smith of all kinds of tools in bronze and iron. And the sister of Tuḇal-Qayin"),
-    ("bereshith", "41", 50, "of PotiPherah", "of Poti-Pherah"),
-    ("bereshith", "46", 20, "of PotiPherah", "of Poti-Pherah"),
     ("chanok", "4", 2, "their cryingst up", "their cryings up"),
     ("chanok", "19", 87, "among the 49sheep", "among the sheep"),
     ("chanok", "22", 1, "a shame nd", "a shame and"),
     ("chanok", "22", 45, "his sons sons,", "his sons' sons,"),
     ("chanok", "23", 13, "their commandst and", "their commands and"),
     ("colossians", "4", 11, "the circumcision,who", "the circumcision, who"),
-    ("dabarim", "1", 1, "and DiZahaḇ,", "and Di-Zahaḇ,"),
     ("dabarim", "19", 21, "not pardon,life", "not pardon, life"),
     ("ephesians", "5", 8, "once darkness,but", "once darkness, but"),
     ("ezra", "3", 10, "(<span class=\"dn\">YAHUAH</span>) <span class=\"hwhy\">HWHY</span>,they", "(<span class=\"dn\">YAHUAH</span>) <span class=\"hwhy\">HWHY</span>, they"),
@@ -426,7 +415,6 @@ PATCHES = [
     ("hazon", "22", 1, "as crystal,coming", "as crystal, coming"),
     ("hoshea", "3", 5, "their sovereign,and", "their sovereign, and"),
     ("hoshea", "10", 12, "your tilable", "your tillable"),
-    ("iyob", "42", 14, "third QerenHappuḵ.", "third Qeren-Happuḵ."),
     ("luke", "3", 15, "about Yahuchanon,whether", "about Yahuchanon, whether"),
     ("luke", "18", 43, "following Him,praising", "following Him, praising"),
     ("luke", "21", 20, "by armies,then", "by armies, then"),
