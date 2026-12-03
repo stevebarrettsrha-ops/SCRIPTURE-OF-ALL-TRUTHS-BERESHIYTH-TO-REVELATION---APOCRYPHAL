@@ -2185,7 +2185,7 @@
     "c": 30,
     "f": 5,
     "t": 6,
-    "th": "Every Word of Aloah is tried",
+    "th": "Every Word of Aluah is tried",
     "r": "These are the words of Aḡur. The Word has been tested like metal in the fire and proved pure, and the One who spoke it is “a shield to those taking refuge in Him.” So nothing is to be added to it. A word that has been tried needs no improving."
    },
    {
@@ -2226,7 +2226,7 @@
     "f": 25,
     "t": 27,
     "th": "I know that my Redeemer lives",
-    "r": "Iyoḇ says this from the ash heap, with his skin failing and his friends accusing him. He does not say he understands; he says he knows. His Redeemer lives and shall stand at the last over the dust, and “in my flesh I shall see Aloah,” with his own eyes and not a stranger's."
+    "r": "Iyoḇ says this from the ash heap, with his skin failing and his friends accusing him. He does not say he understands; he says he knows. His Redeemer lives and shall stand at the last over the dust, and “in my flesh I shall see Aluah,” with his own eyes and not a stranger's."
    },
    {
     "b": "iyob",
