@@ -43,7 +43,7 @@
     "hamashiach": "hah mah-shee-akh",
     "aluahim": "al-oo-ah-heem",
     "aluah": "al-oo-ah",
-    "aloah": "al-oh-ah",
+    "aloah": "al-oo-ah",
     "aluahims": "al-oo-ah-heems",
     "al": "ahl",
     "yasharal": "yah-shah-rahl",

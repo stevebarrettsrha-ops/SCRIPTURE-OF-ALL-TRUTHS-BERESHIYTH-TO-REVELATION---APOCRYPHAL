@@ -47,7 +47,11 @@ EL_PREFIX_EXCEPTIONS = {
     "eloquence", "eloquent", "eloquently",
     "elaborate", "elaborated", "elaborately",
     "elated", "elastic", "elapsed",
-    "elder's", "elders'",
+    "elder's", "elders'", "elderhood", "eldership",
+    "elevate", "elevated", "elevates", "elevating", "elevation", "elevations",
+    "elegant", "elegance", "elegantly", "elixir", "elegy", "elicit", "elude",
+    "eluded", "elm", "elms", "elk", "ell", "ellipse", "elbow", "elbows",
+    "eldest", "elapse", "elocution", "elongate", "elongated", "elope",
 }
 
 # Common English words ending in "-el"/"-EL" that the suffix post-pass must
@@ -191,6 +195,7 @@ DIVINE = [
     ("Christ",            "Mashiach"),
     ("Messiah",           "Mashiach"),
     ("Elohim",            "Aluahim"),
+    ("Eloah",             "Aluah"),      # the singular (אֱלוֹהַ)
     ("God",               "Aluahim"),
     ("Yisra’ĕl",          "Yasharal"),   # curly apostrophe (U+2019)
     ("Yisra'ĕl",          "Yasharal"),   # straight apostrophe (U+0027)

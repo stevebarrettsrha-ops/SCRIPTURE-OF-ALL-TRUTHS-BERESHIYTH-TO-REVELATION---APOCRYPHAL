@@ -496,6 +496,18 @@
     "hypocrite": "chaneph",
     "kohen gadols": "kohanim gedolim",
     "hebrews": "Iḇrim",
+    // The print's own spelling carries the soft bet ("Heḇrew"), which slipped
+    // past the line above. A Heḇrew is an Iḇri (CLAUDE.md: "Hebrew (person)
+    // → Iḇri"); the language keeps its English name, so the phrases that
+    // speak of the tongue are listed first and left exactly as they are.
+    "heḇrews": "Iḇrim",
+    "in heḇrew": "in Heḇrew",
+    "heḇrew language": "Heḇrew language",
+    "heḇrew tongue": "Heḇrew tongue",
+    "roman and heḇrew": "Roman and Heḇrew",
+    "a heḇrew": "an Iḇri",
+    "an heḇrew": "an Iḇri",
+    "heḇrew": "Iḇri",
     "prophet": "naḇi",
     "commandments": "mitsvot",
 
