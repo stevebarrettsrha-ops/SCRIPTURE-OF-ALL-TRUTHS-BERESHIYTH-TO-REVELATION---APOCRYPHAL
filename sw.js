@@ -9,10 +9,11 @@
 //     once and refreshed from the network behind the scenes, so a correction
 //     to the text arrives on the next visit;
 //   fonts and icons — cache first; they never change under the same name;
-//   SCRIPTURE/*.pdf — always from the network; far too large to keep.
+//   SCRIPTURE/*.pdf and narration audio — always from the network; far too
+//     large to keep.
 //
 // Bump VERSION when the list below changes.
-var VERSION = "besorah-v5";
+var VERSION = "besorah-v6";
 var SHELL = [
   "./",
   "index.html",
@@ -64,6 +65,9 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (/\/SCRIPTURE\//.test(url.pathname) || /\.pdf$/i.test(url.pathname)) return;
+  // Recorded narration is streamed (the browser asks for it in ranges, which
+  // a cache cannot answer) and is far too large to keep.
+  if (/\/narration\/.*\.(mp3|m4a|opus|ogg|wav)$/i.test(url.pathname)) return;
 
   // A page is one page whatever its ?id=&ch= — chapter.html renders them all.
   var key = req.mode === "navigate" ? new Request(url.pathname) : req;

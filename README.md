@@ -11,10 +11,10 @@ navigation.
 
 ```
 index.html            # HOME — Daily Bread, continue reading, reader, marks
-books.html            # Book table of contents (104 books grouped by section)
+books.html            # Book table of contents (106 books grouped by section)
 book.html             # Chapter index for a single book (?id=<bookid>)
 chapter.html          # Renders verses for a chapter (?id=<bookid>&ch=<n>)
-search.html           # Find a verse or phrase across all 104 books (?q=…)
+search.html           # Find a verse or phrase across all 106 books (?q=…)
 manifest.webmanifest  # Install as an app (with sw.js, the offline cache)
 sw.js                 # Service worker: pages, fonts and every book read stay on the device
 besorah-offline.html  # Standalone single-file reader (open with file://)
@@ -29,7 +29,8 @@ assets/
   icons/              # App icons
   besorah-ids.js      # Book ids that have changed, and what they changed to
   besorah-marks.js    # Bookmarks, marked text + last-read (localStorage)
-  besorah-tts.js      # Read-aloud player (browser Web Speech API; offline)
+  besorah-tts.js      # Read-aloud player: recorded narration where a chapter
+                      #   has one, else the device voice (Web Speech API; offline)
   besorah-home.js     # The home page panels (shared with the offline edition)
   DailyBread.js       # 480 daily portions, each a whole passage (generated)
   pronunciation.js    # How the Hebrew-roots vocabulary is spoken
@@ -48,6 +49,13 @@ scripts/
   transliterate.py    # Applies CLAUDE.md Hebrew-roots transliteration rules
   fix_broken_words.py # Repairs words split by PDF line breaks (e.g. "moun tains" -> "mountains")
   build_offline.py    # Bundles everything into besorah-offline.html
+  audit_against_source.py # Every verse, word for word, against its PDF page
+  narrate.py          # Records chapters in a natural voice (Kokoro)
+  narration_phonemes.py # Every Hebrew word as exact phonemes for that voice
+narration/
+  manifest.json       # Which chapters are recorded, in which voices
+  <voice>/<book>/<n>.mp3 + .json   # A chapter's reading and its verse timings
+  samples/            # The one-minute voice sampler, in four voices
 ```
 
 ## Sections covered
@@ -81,7 +89,7 @@ Total: **106 books**.
 | **Turn chapters** with ← / → or a horizontal swipe on the text | chapter page |
 | **Copy / Share a verse** with its reference ("— Tehillim 23:1 (The Besorah)") and a link to it | tap a verse |
 | **Print** — just the text, black on white | the browser's Print |
-| **Install** — add to the home screen / install the app; opened once over http(s), it works offline, and Aa → "Keep all 104 books on this device" saves the whole canon | any page |
+| **Install** — add to the home screen / install the app; opened once over http(s), it works offline, and Aa → "Keep all 106 books on this device" saves the whole canon | any page |
 
 All of it lives in `assets/besorah-ui.js` and `assets/besorah-search.js`,
 shared by the web pages and the single-file offline edition. Preferences
@@ -92,7 +100,7 @@ and the icon-only controls carry screen-reader labels.
 The glossary and compact mode work by wrapping words in spans as a chapter
 is drawn — never by changing a character of the text — so marks (which are
 stored as character offsets), read-aloud and copying are unaffected. A
-check over all 48,137 verses confirms the text is identical before and after.
+check over all 48,487 verses confirms the text is identical before and after.
 
 ## The home page
 
@@ -265,6 +273,85 @@ vanishing, since it is what separates the syllables of a respelling.
 Voice quality still depends on the voices your operating system provides. If a
 chapter has no extractable text, the player hides itself for that chapter.
 
+### Recorded narration — a natural voice that knows the Hebrew
+
+A device voice is only as good as the device, and even with respellings it
+guesses at "Ya'aqoḇ". So the canon can also be **recorded** with
+[Kokoro](https://github.com/hexgrad/kokoro), an open neural voice (Apache
+licence, runs on an ordinary computer, no account or API). Where a chapter
+has a recording the player uses it automatically; everywhere else it reads
+with the device voice exactly as before.
+
+- The voice list on a recorded chapter begins with **Recorded — …**. Pick a
+  device voice there to switch back; the choice is remembered.
+- Each verse is lit from the recording's own timings, **Start Reader** on a
+  verse jumps the recording to that verse, and the speed slider changes the
+  playback rate without changing the pitch.
+- The lock screen / headset play-pause buttons work where the browser
+  offers them.
+
+**No Hebrew word is left to the voice's guesswork.** A neural voice reads
+spelling, and transliteration is not English spelling. So before a verse
+reaches the voice, `scripts/narration_phonemes.py` replaces every Hebrew
+word with exact phonemes built from the *same* lexicon the device reader
+uses (`assets/pronunciation.js`, which follows the pronunciation column of
+`CLAUDE.md`):
+
+| written | lexicon | spoken as |
+|---|---|---|
+| Yahuah | yah-oo-wah | `jɑuwˈɑ` |
+| Dawiḏ | dah-weed | `dɑwˈid` |
+| Ya'aqoḇ | yah-ah-kohv | `jɑˌɑkˈOv` |
+| shamayim | shah-mah-yeem | `ʃɑmˈɑjim` |
+| Ruach | roo-akh | `ɹˈuɑx` |
+| Yahrushalayim | yah-roo-shah-lah-yeem | `jˌɑɹuʃɑlˈɑjim` |
+
+Across the canon that is 70,029 words from the lexicon and 3,785 more —
+rarer names that carry a Hebrew mark — read letter by letter with the same
+sound values. Stress follows Hebrew: the last syllable, except the
+well-known penultimate shapes (sha-MA-yim, Ali-YA-hu, RU-akh, ME-lek); the
+`STRESS` table in that file overrides the rule for any single word. English
+is left to the voice. What is spoken is the verse as a listener should hear
+it: footnotes, the paleo letters and the bracketed glosses are left out,
+and "(YAHUAH) HWHY" is simply "Yahuah". Each chapter opens with its name
+("Bereshith, chapter one.").
+
+To change how one word is said, edit its line in `assets/pronunciation.js`
+(both readers follow it), then re-record; only chapters whose spoken words
+changed are recorded again.
+
+```bash
+pip install kokoro-onnx "misaki[en]" soundfile       # once; ffmpeg is needed too
+python3 scripts/narration_phonemes.py Yahuah Dawiḏ   # how a word will be said
+python3 scripts/narrate.py --sample --voice am_michael   # a one-minute voice sampler
+python3 scripts/narrate.py tehillim:23 bereshith:1-3     # some chapters
+python3 scripts/narrate.py mattithyahu                   # a whole book
+python3 scripts/narrate.py --all --shard 1/8             # the canon, one part of eight
+python3 scripts/narrate.py --all --plan                  # how big the job is
+```
+
+Each chapter becomes `narration/<voice>/<book>/<chapter>.mp3` with a small
+`.json` of verse timings beside it, and `narration/manifest.json` lists
+what exists — that file is all the reader page consults. Voices are
+Kokoro's (`af_heart`, `af_bella`, `am_michael`, `am_fenrir` …); `--speed`
+defaults to 0.92, a reading pace.
+
+**The size of the whole canon.** 2,115 chapters are about **160 hours** of
+audio. Kokoro records at 4–5× real time on a four-core computer with no
+graphics card, so the whole canon is roughly **35–40 hours of computing**
+for one voice — a weekend on one machine, or an hour or two split across
+several with `--shard` — and about **2.2 GB** as 32 kbps MP3. That is more
+than a GitHub Pages site may hold (1 GB), so the full library should live
+somewhere else — a second repository's Pages site, the Internet Archive,
+any static file host — with its address in the `"base"` field of
+`narration/manifest.json` (e.g. `"base": "https://example.org/narration/"`).
+The player fetches the timings and the audio from there. This repository
+carries a starter set of chapters so the feature can be heard at once, and
+`narration/samples/` holds the same one-minute sampler in four voices.
+
+The single-file `besorah-offline.html` cannot reach recordings (a page
+opened from disk may not fetch them), so it keeps the device voice.
+
 ## Keeping the text clean
 
 The canon is extracted from typeset PDFs, and extraction leaves scars: a word
@@ -277,10 +364,10 @@ recorded (`JOINS`, `SPLITS`, `TYPOS`), and `scripts/sweep_text.py` reads those
 same tables so the data and the site can never disagree:
 
 ```bash
-python3 scripts/sweep_text.py            # audit all 104 books (exit 1 on issues)
+python3 scripts/sweep_text.py            # audit all 106 books (exit 1 on issues)
 python3 scripts/sweep_text.py --fix      # repair, then report every change
 python3 scripts/sweep_text.py --verbose  # list each issue individually
-node scripts/check_render.js             # render all 48,137 verses, fail on anything visible
+node scripts/check_render.js             # render all 48,487 verses, fail on anything visible
 python3 scripts/check_words_parity.py    # prove words.js and the sweeper agree
 ```
 
@@ -291,6 +378,32 @@ scar, doubled space or empty render. `check_words_parity.py` runs both
 implementations of the rules — the browser's and the sweeper's — over every
 verse and fails if they ever differ, which is what keeps the page and the
 data in step.
+
+### Word for word against the page
+
+`scripts/audit_against_source.py` is the widest check: it lines **every
+verse** up against the words printed on its PDF page and reports each place
+where the two differ — a word on the page that the reader lacks, a word in
+the reader the page does not print, a different word. The page is read
+twice, by two independent extractors (`--columns` selects the second), and
+a difference only counts when both readings show it; that removes the
+noise of two-column layouts, running heads and letter-spaced titles.
+
+```bash
+python3 scripts/audit_against_source.py --pairs            # every book
+python3 scripts/audit_against_source.py --columns iyob     # second reading, one book
+```
+
+It carries the page text through the same transliteration the reader got,
+so what remains is either the edition's deliberate house wording (Favour →
+Chen, high priest → kohen gadol, Set-apart Spirit → Ruach HaQadash) or a
+real defect. The last full run found the 66 canonical books in agreement
+with their pages; the defects it and a spelling pass over all 48,487 verses
+turned up — scan misreads (carne/came, corne/come), footnote letters welded
+onto words ("childswho"), words run together or broken at a line end, lost
+hyphens in compound names, a study note run on to Estĕr 10:3, English words
+the El→Al rule had caught ("Alevated") — are repaired in
+`restore_source_defects.py` and recorded there verse by verse.
 
 ### Nothing may go missing
 
@@ -574,7 +687,7 @@ The Torah, the Prophets, the Writings and the Messianic writings contain no
 "holy", no "glory", no "sacred", no "saints", no "sanctify", no "ungodly",
 no "cross", no "hell" — not one occurrence between them. The apocryphal
 books were set from other editions and arrived carrying the church words,
-so the `HOUSE` table in `words.js` brings all 104 books into one style.
+so the `HOUSE` table in `words.js` brings all 106 books into one style.
 
 The canon's own word for what is set apart is **qadash**, its plural
 **qadashiyms**, and both now stand everywhere with the English alongside in
@@ -629,7 +742,7 @@ English because only the adjective and noun take the Hebrew.
 
 **[docs/house-style-report.md](docs/house-style-report.md)** has the full
 account: every rendering with its verse evidence, the counts, what survives
-a search of all 48,137 verses and why each survivor is correct.
+a search of all 48,487 verses and why each survivor is correct.
 
 The sweep checks every verse of every book for inline verse markers, word
 forms, stray glyphs, markup that isn't the whitelisted `<span class="dn">` /

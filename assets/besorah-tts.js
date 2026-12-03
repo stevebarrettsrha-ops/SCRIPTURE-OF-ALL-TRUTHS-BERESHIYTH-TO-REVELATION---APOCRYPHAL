@@ -15,6 +15,15 @@
 // Every control edits one shared preference set (voice + speed), so the
 // reader chosen on the home page is the reader used on every chapter.
 //
+// Recorded narration. Where narration/manifest.json lists a chapter (see
+// scripts/narrate.py), the player plays that recording instead of the
+// device voice: a natural voice in which every Hebrew word is pronounced
+// from the lexicon. The verse being read is lit from the recording's own
+// timings, "Start Reader" on a verse seeks to it, and the speed slider
+// changes the playback rate. The voice list then begins with "Recorded —
+// …"; choosing a device voice there switches back. A chapter with no
+// recording, or a recording that fails to load, is read by the device.
+//
 // Playback speaks one verse (or prose block) at a time, highlighting and
 // scrolling to each as it is spoken. Long blocks are split into short
 // sentence-sized utterances to dodge the ~15s cut-off some browsers impose
@@ -26,11 +35,19 @@
   var VOICE_KEY = "besorah:tts:voice";
   var MAX_CHUNK = 200;  // characters per utterance (sentence-packed)
 
-  var supported = typeof global.speechSynthesis !== "undefined" &&
-                  typeof global.SpeechSynthesisUtterance !== "undefined";
+  var SOURCE_KEY = "besorah:tts:source";      // "recorded" (default) | "device"
+  var RECVOICE_KEY = "besorah:tts:recvoice";  // which recorded voice
+  var NARRATION = "narration/";               // where manifest.json lives
+
+  var canSpeak = typeof global.speechSynthesis !== "undefined" &&
+                 typeof global.SpeechSynthesisUtterance !== "undefined";
+  var canPlay = typeof global.Audio !== "undefined" &&
+                typeof global.fetch === "function" &&
+                !/^file:/i.test(String(global.location && global.location.protocol));
+  var supported = canSpeak || canPlay;
 
   // ---- shared state ---------------------------------------------------
-  var synth      = supported ? global.speechSynthesis : null;
+  var synth      = canSpeak ? global.speechSynthesis : null;
   var toolbar    = null;      // the .tts-bar element (controls live here)
   var built      = false;     // controls constructed?
   var voices     = [];        // available SpeechSynthesisVoice list
@@ -43,6 +60,17 @@
   var chunkIdx   = 0;         // current chunk within segment
   var mode       = "stopped"; // "stopped" | "playing" | "paused"
   var gen        = 0;         // generation token; stale utterance callbacks ignore themselves
+
+  // recorded narration
+  var source     = "recorded";  // the reader's preference
+  var recVoice   = null;        // preferred recorded voice id, or null = default
+  var manifest   = null;        // narration/manifest.json once fetched
+  var manifestAsked = false;
+  var manifestWaiters = [];
+  var ctx        = null;        // { book, chapter, title } of the bound chapter
+  var recList    = [];          // recorded voices that hold this chapter
+  var rec        = null;        // { audio, marks, key, voice, failed } when loaded
+  var recOn      = false;       // the recording (not the device) is playing now
 
   // control element handles (filled by buildControls)
   var playBtn, stopBtn;
@@ -63,6 +91,8 @@
       var v = localStorage.getItem(VOICE_KEY);
       if (v === null) { autoVoice = true; voiceURI = null; }   // never chosen
       else { autoVoice = false; voiceURI = v || null; }        // "" = system default
+      if (localStorage.getItem(SOURCE_KEY) === "device") source = "device";
+      recVoice = localStorage.getItem(RECVOICE_KEY) || null;
     } catch (e) { /* private mode — use defaults */ }
   }
   function savePref(key, value) {
@@ -208,6 +238,12 @@
       var sel = voiceSelects[s];
       var pretty = sel.dataset.pretty === "1";
       sel.innerHTML = "";
+      for (var r = 0; r < recList.length; r++) {
+        var ro = document.createElement("option");
+        ro.value = "rec:" + recList[r].id;
+        ro.textContent = "Recorded — " + recList[r].label;
+        sel.appendChild(ro);
+      }
       var def = document.createElement("option");
       def.value = "";
       def.textContent = pretty ? "This device's default reader" : "Default voice";
@@ -220,7 +256,8 @@
         sel.appendChild(o);
       }
       // Restore saved / auto-picked selection if that voice is present.
-      sel.value = (voiceURI && known) ? voiceURI : "";
+      var recPick = recordedVoice();
+      sel.value = recPick ? "rec:" + recPick : ((voiceURI && known) ? voiceURI : "");
     }
     if (typeof onVoicesRendered === "function") onVoicesRendered(voices.length);
   }
@@ -256,20 +293,36 @@
       if (w.input !== source) w.input.value = String(rate);
       if (w.label) w.label.textContent = rate.toFixed(1) + "×";
     }
+    // A recording simply plays faster or slower.
+    if (recOn && rec && rec.audio) { applyRate(rec.audio); return; }
     // Rate changes take effect on the next utterance; re-speak the current
     // chunk so the change is heard immediately while playing.
     if (mode === "playing") { chunkIdx--; nextGen(); speakCurrent(); }
   }
 
   function setVoice(uri) {
-    autoVoice = false;
-    voiceURI = uri || null;
-    plainVoice = false; failures = 0;
-    savePref(VOICE_KEY, voiceURI || "");
-    for (var i = 0; i < voiceSelects.length; i++) {
-      voiceSelects[i].value = voiceURI || "";
+    var wasPlaying = mode === "playing";
+    var at = currentSegment();
+    if (/^rec:/.test(uri || "")) {
+      // a recorded narrator
+      source = "recorded";
+      recVoice = uri.slice(4);
+      savePref(SOURCE_KEY, "recorded");
+      savePref(RECVOICE_KEY, recVoice);
+      if (rec) rec.failed = false;
+    } else {
+      // a voice of this device
+      source = "device";
+      savePref(SOURCE_KEY, "device");
+      autoVoice = false;
+      voiceURI = uri || null;
+      plainVoice = false; failures = 0;
+      savePref(VOICE_KEY, voiceURI || "");
     }
-    if (mode === "playing") { chunkIdx--; nextGen(); speakCurrent(); }
+    for (var i = 0; i < voiceSelects.length; i++) {
+      voiceSelects[i].value = uri || "";
+    }
+    if (wasPlaying) playFrom(at);
   }
 
   function currentVoice() {
@@ -359,6 +412,201 @@
       playBtn.title = idleTitle;
     }
     stopBtn.disabled = (state === "stopped");
+  }
+
+  // ---- recorded narration ---------------------------------------------
+  function withManifest(cb) {
+    if (!canPlay) { cb(); return; }
+    if (manifest || (manifestAsked && !manifestWaiters.length)) { cb(); return; }
+    manifestWaiters.push(cb);
+    if (manifestAsked) return;
+    manifestAsked = true;
+    var done = function (m) {
+      manifest = m && m.voices ? m : null;
+      var w = manifestWaiters; manifestWaiters = [];
+      for (var i = 0; i < w.length; i++) w[i]();
+    };
+    global.fetch(NARRATION + "manifest.json")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(done, function () { done(null); });
+  }
+
+  // The recorded voices that hold the bound chapter, the default first.
+  function recordedFor(c) {
+    var out = [];
+    if (!manifest || !c) return out;
+    for (var id in manifest.voices) {
+      if (!manifest.voices.hasOwnProperty(id)) continue;
+      var chs = (manifest.voices[id].books || {})[c.book];
+      if (chs && chs.indexOf(Number(c.chapter)) >= 0) {
+        out.push({ id: id, label: manifest.voices[id].label || id });
+      }
+    }
+    out.sort(function (a, b) {
+      return (b.id === manifest["default"]) - (a.id === manifest["default"]);
+    });
+    return out;
+  }
+
+  // Which recorded voice plays this chapter — null when the device reads.
+  function recordedVoice() {
+    if (source !== "recorded" || !recList.length) return null;
+    if (rec && rec.failed) return null;
+    for (var i = 0; i < recList.length; i++) {
+      if (recList[i].id === recVoice) return recVoice;
+    }
+    return recList[0].id;
+  }
+
+  function applyRate(audio) {
+    try {
+      audio.playbackRate = rate;
+      audio.preservesPitch = true;
+    } catch (e) {}
+  }
+
+  function currentSegment() {
+    return mode === "stopped" ? 0 : segIdx;
+  }
+
+  function releaseRecording() {
+    if (rec && rec.audio) {
+      try { rec.audio.pause(); } catch (e) {}
+      rec.audio.removeAttribute("src");
+      try { rec.audio.load(); } catch (e2) {}
+      if (rec.url) { try { global.URL.revokeObjectURL(rec.url); } catch (e3) {} }
+    }
+    rec = null; recOn = false;
+  }
+
+  // Start (or seek) the recording at segment i. Falls back to the device
+  // voice, saying why, if the recording cannot be fetched or played.
+  function recPlayFrom(i, voice) {
+    var key = ctx.book + "/" + ctx.chapter + "/" + voice;
+    var myGen = gen;
+    function fallback() {
+      if (myGen !== gen) return;
+      if (rec) { rec.failed = true; try { rec.audio.pause(); } catch (e) {} }
+      recOn = false;
+      populateVoiceSelect();
+      if (synth) {
+        notice("The recorded narration could not be loaded, so this device's voice is reading.");
+        segIdx = i; chunkIdx = 0; speakCurrent();
+      } else {
+        finish();
+        notice("The recorded narration could not be loaded. Check the connection and try again.");
+      }
+    }
+    function start() {
+      if (myGen !== gen) return;
+      var a = rec.audio;
+      var seg = segments[i];
+      var t = seg ? startOf(seg.el) : 0;
+      // From the top, the chapter heading is heard; from a verse, that verse.
+      if (i === 0) t = 0;
+      recOn = true;
+      // Paused while it was still loading: stay paused, at the right place.
+      var hold = mode === "paused";
+      if (!hold) mode = "playing";
+      setPlayButton(mode);
+      segIdx = i;
+      highlight(i);
+      applyRate(a);
+      var go = function () {
+        try { a.currentTime = t; } catch (e) {}
+        if (hold || myGen !== gen) return;
+        var p = a.play();
+        if (p && typeof p.then === "function") p.then(null, fallback);
+      };
+      if (a.readyState >= 1) go();
+      else {
+        var once = function () { a.removeEventListener("loadedmetadata", once); go(); };
+        a.addEventListener("loadedmetadata", once);
+      }
+      describe();
+    }
+    if (rec && rec.key === key && !rec.failed) { start(); return; }
+    releaseRecording();
+    var base = (manifest.base || NARRATION) + voice + "/" + ctx.book + "/" + ctx.chapter;
+    var audio = new global.Audio();
+    audio.preload = "auto";
+    rec = { audio: audio, marks: [], key: key, voice: voice, failed: false };
+    var mine = rec;
+    audio.addEventListener("timeupdate", function () { if (rec === mine) follow(); });
+    audio.addEventListener("ended", function () { if (rec === mine && recOn) finish(); });
+    audio.addEventListener("error", function () { if (rec === mine && recOn) fallback(); });
+    mode = "playing";
+    setPlayButton("playing");
+    if (playBtn) playBtn.querySelector(".tts-label").textContent = "Loading…";
+    var file = base + "." + (manifest.format || "mp3");
+    global.fetch(base + ".json")
+      .then(function (r) { if (!r.ok) throw new Error("timings"); return r.json(); })
+      .then(function (j) {
+        if (rec !== mine || myGen !== gen) return;
+        mine.marks = j.v || [];
+        // A chapter is a megabyte or two: fetched whole, it can be sought to
+        // any verse at once on every host (not every server answers the
+        // range requests a streamed file needs). If the fetch is refused —
+        // a host without cross-origin headers — the file is streamed.
+        return global.fetch(file)
+          .then(function (r) { if (!r.ok) throw new Error("audio"); return r.blob(); })
+          .then(function (blob) {
+            if (rec !== mine || myGen !== gen) return;
+            mine.url = global.URL.createObjectURL(blob);
+            audio.src = mine.url;
+            start();
+          }, function () {
+            if (rec !== mine || myGen !== gen) return;
+            audio.src = file;
+            start();
+          });
+      }, fallback);
+  }
+
+  // Seconds at which a verse element begins in the recording.
+  function startOf(el) {
+    var n = Number(el && el.dataset ? el.dataset.v : NaN);
+    var m = rec ? rec.marks : [];
+    for (var i = 0; i < m.length; i++) {
+      if (m[i][0] === n || (isNaN(n) && m[i][0] > 0)) return Math.max(0, m[i][1] - 0.05);
+    }
+    return 0;
+  }
+
+  // Light the verse the recording has reached.
+  function follow() {
+    if (!recOn || !rec) return;
+    var t = rec.audio.currentTime + 0.05, m = rec.marks, n = 0;
+    for (var i = 0; i < m.length; i++) {
+      if (m[i][1] <= t) n = m[i][0]; else break;
+    }
+    if (!n) return;
+    for (var s = 0; s < segments.length; s++) {
+      var el = segments[s].el;
+      var v = Number(el.dataset ? el.dataset.v : NaN);
+      if (v === n || isNaN(v)) {
+        if (s !== segIdx || !el.classList.contains("tts-speaking")) {
+          segIdx = s; highlight(s);
+        }
+        return;
+      }
+    }
+  }
+
+  // Lock-screen / headset controls, where the browser offers them.
+  function describe() {
+    var ms = global.navigator && global.navigator.mediaSession;
+    if (!ms || !ctx) return;
+    try {
+      if (global.MediaMetadata) {
+        ms.metadata = new global.MediaMetadata({
+          title: ctx.title || (ctx.book + " " + ctx.chapter),
+          artist: "The Besorah", album: "Recorded narration"
+        });
+      }
+      ms.setActionHandler("play", function () { if (mode === "paused") onPlayPause(); });
+      ms.setActionHandler("pause", function () { if (mode === "playing") onPlayPause(); });
+    } catch (e) {}
   }
 
   // ---- playback engine ------------------------------------------------
@@ -486,16 +734,20 @@
     nextGen();
     segIdx = Math.max(0, Math.min(i, segments.length - 1));
     chunkIdx = 0;
+    var voice = ctx ? recordedVoice() : null;
+    if (voice) { recPlayFrom(segIdx, voice); return; }
+    if (rec && rec.audio) { try { rec.audio.pause(); } catch (e) {} }
+    recOn = false;
     speakCurrent();
   }
 
   function onPlayPause() {
     if (mode === "playing") {
-      synth.pause();
+      if (recOn && rec) rec.audio.pause(); else if (synth) synth.pause();
       mode = "paused";
       setPlayButton("paused");
     } else if (mode === "paused") {
-      synth.resume();
+      if (recOn && rec) rec.audio.play(); else if (synth) synth.resume();
       mode = "playing";
       setPlayButton("playing");
     } else {
@@ -505,6 +757,8 @@
 
   function stop() {
     nextGen();
+    if (rec && rec.audio) { try { rec.audio.pause(); } catch (e) {} }
+    recOn = false;
     mode = "stopped";
     segIdx = 0; chunkIdx = 0;
     clearHighlight();
@@ -513,6 +767,8 @@
 
   function finish() {
     gen++;
+    if (rec && rec.audio) { try { rec.audio.pause(); } catch (e) {} }
+    recOn = false;
     mode = "stopped";
     segIdx = 0; chunkIdx = 0;
     clearHighlight();
@@ -542,6 +798,7 @@
   // (see besorah-marks.js) and this is what its "Start Reader" calls.
   function readFrom(el) {
     if (!supported || !el) return;
+    if (!synth && !recordedVoice()) return false;
     for (var i = 0; i < segments.length; i++) {
       if (segments[i].el === el || segments[i].el.contains(el)) {
         playFrom(i);
@@ -578,7 +835,7 @@
   // sample. Shares the voice/speed preferences with the chapter player.
   function readerPicker(container, opts) {
     if (!container) return;
-    if (!supported) {
+    if (!canSpeak) {
       container.innerHTML =
         '<p class="note reader-none">This browser has no built-in speech engine, ' +
         'so read-aloud is unavailable here. Chrome, Edge, Safari and most ' +
@@ -677,14 +934,33 @@
     populateVoiceSelect();
   }
 
-  function bind(versesEl) {
+  // where = { book: "bereshith", chapter: 1, title: "Bereshith 1" } lets the
+  // player look for a recorded narration of the chapter; without it (the
+  // Daily Bread, the single-file edition) the device voice reads.
+  function bind(versesEl, where) {
     if (!supported) return;
     stop();                       // cancel anything from the previous chapter
+    releaseRecording();
     segments = collectSegments(versesEl);
     if (versesEl) versesEl.classList.add("tts-readable");
     setPlayButton("stopped");
-    // Hide the whole bar when a chapter has no speakable text.
-    if (toolbar) toolbar.style.display = segments.length ? "" : "none";
+    ctx = where && where.book ? where : null;
+    recList = [];
+    var show = function () {
+      // Hide the whole bar when there is nothing to read, or no way to read it.
+      var can = segments.length && (synth || recList.length);
+      if (toolbar) toolbar.style.display = can ? "" : "none";
+    };
+    show();
+    populateVoiceSelect();
+    if (!ctx) return;
+    var mine = ctx;
+    withManifest(function () {
+      if (ctx !== mine) return;   // the reader has moved on
+      recList = recordedFor(ctx);
+      populateVoiceSelect();
+      show();
+    });
   }
 
   global.BesorahTTS = {

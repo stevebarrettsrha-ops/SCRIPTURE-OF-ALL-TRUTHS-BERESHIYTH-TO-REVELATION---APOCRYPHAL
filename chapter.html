@@ -223,7 +223,10 @@ function loadChapter(state) {
         BesorahMarks.wireTextMarks(versesEl, book, chapter, {
           onRead: el => BesorahTTS.readFrom(el)
         });
-        BesorahTTS.bind(versesEl);
+        BesorahTTS.bind(versesEl, {
+          book: book.id, chapter: chapter,
+          title: book.hebrew + (book.chapter_count > 1 ? ' ' + chapter : '')
+        });
         if (state.markAnchor) BesorahMarks.scrollToTextMark(state.markAnchor);
         else BesorahMarks.scrollToVerse(state.verseAnchor);
       });
