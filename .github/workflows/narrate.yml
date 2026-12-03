@@ -1,0 +1,100 @@
+# Record the scripture in a natural voice on GitHub's own machines.
+#
+# Nothing here runs by itself. Start it by hand: Actions → "Record narration"
+# → Run workflow. It splits the chapters into parts, records each part on a
+# separate machine with scripts/narrate.py, and leaves the result as a
+# downloadable artifact named  narration-<voice>  (mp3 files, verse timings
+# and manifest.json — ready to be hosted; see "Recorded narration" in the
+# README). The whole canon is about 160 hours of audio: sixteen parts take
+# roughly two to three hours each.
+name: Record narration
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "What to record: --all, or books/chapters (bereshith tehillim:1-41)"
+        default: "--all"
+      voice:
+        description: "Kokoro voice (af_heart, af_bella, am_michael, am_fenrir …)"
+        default: "af_heart"
+      parts:
+        description: "How many machines to split the work across (1–20)"
+        default: "16"
+      speed:
+        description: "Reading pace (1.0 = the voice's own)"
+        default: "0.92"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.list.outputs.parts }}
+    steps:
+      - id: list
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          n = max(1, min(20, int(os.environ["PARTS"])))
+          print("parts=" + json.dumps(list(range(1, n + 1))))
+          PY
+
+  record:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/narration-requirements.txt
+      - run: pip install -r scripts/narration-requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/besorah-kokoro
+          key: kokoro-model-v1.0
+      - name: Record
+        env:
+          TARGETS: ${{ inputs.targets }}
+          VOICE: ${{ inputs.voice }}
+          SPEED: ${{ inputs.speed }}
+          PART: ${{ matrix.part }}
+          PARTS: ${{ strategy.job-total }}
+        run: |
+          # shellcheck disable=SC2086  (targets is a list of words)
+          python3 scripts/narrate.py $TARGETS --voice "$VOICE" --speed "$SPEED" \
+            --shard "$PART/$PARTS" --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: out
+          retention-days: 7
+
+  collect:
+    needs: record
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: narration-out
+          merge-multiple: true
+      - name: One manifest for everything recorded
+        run: python3 scripts/narrate.py --manifest --out narration-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narration-${{ inputs.voice }}
+          path: narration-out
+          retention-days: 30
