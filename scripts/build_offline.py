@@ -79,7 +79,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>The Besorah — Offline</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%231a1410%22%2F%3E%3Cpath%20d%3D%22M8%207h16v18H8z%22%20fill%3D%22none%22%20stroke%3D%22%23d4af37%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%207v18M11%2012h3M18%2012h3M11%2017h3M18%2017h3%22%20stroke%3D%22%23d4af37%22%20stroke-width%3D%221.5%22%2F%3E%3C%2Fsvg%3E">
-<script>(function(){try{var p=JSON.parse(localStorage.getItem("besorah-prefs")||"{}"),d=document.documentElement;d.setAttribute("data-theme",p.theme||"auto");if(p.size)d.style.setProperty("--fs",p.size);if(p.compact)d.classList.add("compact-reading")}catch(e){}})();</script>
+<script>(function(){try{var p=JSON.parse(localStorage.getItem("besorah-prefs")||"{}"),d=document.documentElement;d.setAttribute("data-theme",p.theme&&p.theme!=="auto"?p.theme:"dark");if(p.size)d.style.setProperty("--fs",p.size);if(p.compact)d.classList.add("compact-reading")}catch(e){}})();</script>
 <style>
 __STYLE__
 /* Offline-only tweaks */

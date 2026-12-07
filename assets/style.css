@@ -21,8 +21,9 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 /* ---- themes --------------------------------------------------------------
-   Dark is the house colour; Light and Sepia are chosen in the "Aa" panel
-   (assets/besorah-ui.js), and "Device" (the default) follows the system. */
+   Dark is the house colour and the default. Light, Sepia and "Device"
+   (which follows the system) are only ever used when the reader picks them
+   in the "Aa" panel (assets/besorah-ui.js). */
 :root {
   --bg: #1a1410;
   --panel: #251c16;
@@ -53,7 +54,7 @@
   --danger: #a3412b; --shadow: rgba(70,45,10,0.2); color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
-  :root[data-theme="auto"], :root:not([data-theme]) {
+  :root[data-theme="device"] {
     --bg: #fbf7ee; --panel: #f3ead8; --panel-hi: #efe3c9; --panel-2: #ece0c6;
     --ink: #2a2017; --ink-dim: #65543a; --gold: #85600f; --gold-dim: #c9a85a;
     --rule: #d8c7a2; --link: #74490a; --link-hover: #3d2700; --on-gold: #fffaf0;

@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <!-- Theme, text size and reading mode are applied before first paint, so a
      reader who chose Light never sees a flash of Dark (assets/besorah-ui.js). -->
-<script>(function(){try{var p=JSON.parse(localStorage.getItem("besorah-prefs")||"{}"),d=document.documentElement;d.setAttribute("data-theme",p.theme||"auto");if(p.size)d.style.setProperty("--fs",p.size);if(p.compact)d.classList.add("compact-reading")}catch(e){}})();</script>
+<script>(function(){try{var p=JSON.parse(localStorage.getItem("besorah-prefs")||"{}"),d=document.documentElement;d.setAttribute("data-theme",p.theme&&p.theme!=="auto"?p.theme:"dark");if(p.size)d.style.setProperty("--fs",p.size);if(p.compact)d.classList.add("compact-reading")}catch(e){}})();</script>
 
 <script src="assets/words.js"></script>
 <script src="assets/pronunciation.js"></script>
