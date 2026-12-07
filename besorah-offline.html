@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>The Besorah — Offline</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%231a1410%22%2F%3E%3Cpath%20d%3D%22M8%207h16v18H8z%22%20fill%3D%22none%22%20stroke%3D%22%23d4af37%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%207v18M11%2012h3M18%2012h3M11%2017h3M18%2017h3%22%20stroke%3D%22%23d4af37%22%20stroke-width%3D%221.5%22%2F%3E%3C%2Fsvg%3E">
-<script>(function(){try{var p=JSON.parse(localStorage.getItem("besorah-prefs")||"{}"),d=document.documentElement;d.setAttribute("data-theme",p.theme||"auto");if(p.size)d.style.setProperty("--fs",p.size);if(p.compact)d.classList.add("compact-reading")}catch(e){}})();</script>
+<script>(function(){try{var p=JSON.parse(localStorage.getItem("besorah-prefs")||"{}"),d=document.documentElement;d.setAttribute("data-theme",p.theme&&p.theme!=="auto"?p.theme:"dark");if(p.size)d.style.setProperty("--fs",p.size);if(p.compact)d.classList.add("compact-reading")}catch(e){}})();</script>
 <style>
 /* Cardo, bundled (SIL Open Font License, assets/fonts/OFL-Cardo.txt) so the
    reader needs no font service: latin + latin-ext carry every diacritic of
@@ -34,8 +34,9 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 /* ---- themes --------------------------------------------------------------
-   Dark is the house colour; Light and Sepia are chosen in the "Aa" panel
-   (assets/besorah-ui.js), and "Device" (the default) follows the system. */
+   Dark is the house colour and the default. Light, Sepia and "Device"
+   (which follows the system) are only ever used when the reader picks them
+   in the "Aa" panel (assets/besorah-ui.js). */
 :root {
   --bg: #1a1410;
   --panel: #251c16;
@@ -66,7 +67,7 @@
   --danger: #a3412b; --shadow: rgba(70,45,10,0.2); color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
-  :root[data-theme="auto"], :root:not([data-theme]) {
+  :root[data-theme="device"] {
     --bg: #fbf7ee; --panel: #f3ead8; --panel-hi: #efe3c9; --panel-2: #ece0c6;
     --ink: #2a2017; --ink-dim: #65543a; --gold: #85600f; --gold-dim: #c9a85a;
     --rule: #d8c7a2; --link: #74490a; --link-hover: #3d2700; --on-gold: #fffaf0;
@@ -3349,14 +3350,17 @@ window.BesorahEnv = (function () {
   }
 
   // ---- preferences ---------------------------------------------------------
-  var THEMES = ["auto", "dark", "light", "sepia"];
+  // Dark is the house colour and the default. "device" follows the system and
+  // is used only when the reader picks it; the old "auto" (once the default,
+  // so never a real choice) is read as dark.
+  var THEMES = ["dark", "light", "sepia", "device"];
   var THEME_COLOR = { dark: "#1a1410", light: "#fbf7ee", sepia: "#f1e4c8" };
   var SIZES = [0.85, 0.92, 1, 1.1, 1.2, 1.35, 1.5, 1.7];
 
   function load() {
     var p = {};
     try { p = JSON.parse(global.localStorage.getItem(KEY) || "{}") || {}; } catch (e) { p = {}; }
-    if (THEMES.indexOf(p.theme) === -1) p.theme = "auto";
+    if (THEMES.indexOf(p.theme) === -1) p.theme = "dark";
     p.size = +p.size || 1;
     p.compact = !!p.compact;
     return p;
@@ -3368,7 +3372,7 @@ window.BesorahEnv = (function () {
   }
 
   function resolvedTheme() {
-    if (prefs.theme !== "auto") return prefs.theme;
+    if (prefs.theme !== "device") return prefs.theme;
     var light = global.matchMedia && global.matchMedia("(prefers-color-scheme: light)").matches;
     return light ? "light" : "dark";
   }
@@ -3984,10 +3988,10 @@ window.BesorahEnv = (function () {
   panel.innerHTML =
     '<div class="ui-row"><span class="ui-label" id="ui-theme-l">Theme</span>' +
     '<div class="ui-seg" role="radiogroup" aria-labelledby="ui-theme-l">' +
-    '<button type="button" role="radio" data-theme="auto">Device</button>' +
     '<button type="button" role="radio" data-theme="dark">Dark</button>' +
     '<button type="button" role="radio" data-theme="light">Light</button>' +
-    '<button type="button" role="radio" data-theme="sepia">Sepia</button></div></div>' +
+    '<button type="button" role="radio" data-theme="sepia">Sepia</button>' +
+    '<button type="button" role="radio" data-theme="device">Device</button></div></div>' +
     '<div class="ui-row"><span class="ui-label">Text size</span>' +
     '<div class="ui-size"><button type="button" data-size="-1" aria-label="Smaller text">A−</button>' +
     '<output class="ui-size-v" aria-live="polite">100%</output>' +

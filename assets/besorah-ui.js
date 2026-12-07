@@ -43,14 +43,17 @@
   }
 
   // ---- preferences ---------------------------------------------------------
-  var THEMES = ["auto", "dark", "light", "sepia"];
+  // Dark is the house colour and the default. "device" follows the system and
+  // is used only when the reader picks it; the old "auto" (once the default,
+  // so never a real choice) is read as dark.
+  var THEMES = ["dark", "light", "sepia", "device"];
   var THEME_COLOR = { dark: "#1a1410", light: "#fbf7ee", sepia: "#f1e4c8" };
   var SIZES = [0.85, 0.92, 1, 1.1, 1.2, 1.35, 1.5, 1.7];
 
   function load() {
     var p = {};
     try { p = JSON.parse(global.localStorage.getItem(KEY) || "{}") || {}; } catch (e) { p = {}; }
-    if (THEMES.indexOf(p.theme) === -1) p.theme = "auto";
+    if (THEMES.indexOf(p.theme) === -1) p.theme = "dark";
     p.size = +p.size || 1;
     p.compact = !!p.compact;
     return p;
@@ -62,7 +65,7 @@
   }
 
   function resolvedTheme() {
-    if (prefs.theme !== "auto") return prefs.theme;
+    if (prefs.theme !== "device") return prefs.theme;
     var light = global.matchMedia && global.matchMedia("(prefers-color-scheme: light)").matches;
     return light ? "light" : "dark";
   }
@@ -678,10 +681,10 @@
   panel.innerHTML =
     '<div class="ui-row"><span class="ui-label" id="ui-theme-l">Theme</span>' +
     '<div class="ui-seg" role="radiogroup" aria-labelledby="ui-theme-l">' +
-    '<button type="button" role="radio" data-theme="auto">Device</button>' +
     '<button type="button" role="radio" data-theme="dark">Dark</button>' +
     '<button type="button" role="radio" data-theme="light">Light</button>' +
-    '<button type="button" role="radio" data-theme="sepia">Sepia</button></div></div>' +
+    '<button type="button" role="radio" data-theme="sepia">Sepia</button>' +
+    '<button type="button" role="radio" data-theme="device">Device</button></div></div>' +
     '<div class="ui-row"><span class="ui-label">Text size</span>' +
     '<div class="ui-size"><button type="button" data-size="-1" aria-label="Smaller text">A−</button>' +
     '<output class="ui-size-v" aria-live="polite">100%</output>' +
