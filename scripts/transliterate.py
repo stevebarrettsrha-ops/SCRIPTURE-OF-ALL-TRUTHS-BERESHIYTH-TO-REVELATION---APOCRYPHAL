@@ -653,6 +653,19 @@ def wrap_bare_divine(text):
     return ''.join(parts)
 
 
+# Post-pass, Adam and Ḥawwah only: the Word who speaks to Adawm is named
+# "the Word of Yahuah", the formula the Tanak uses when the Word comes to a
+# naḇi (Bereshith 15:1, 1 Shamu'Al 15:10, Yirmayahu 1:4) and the Name of
+# Ḥazon 19:13. The English source reads "the Word of God", which the rules
+# above make "Aluahim"; this restores the Name. Only the capital-W Word (the
+# Person) is touched: "the word of Aluahim to Qayin" (a saying) stays.
+# Idempotent: a second run finds nothing left to change.
+WORD_OF_YAHUAH_BOOKS = {"adam-eve-1", "adam-eve-2"}
+_WORD_OF_ALUAHIM = re.compile(r'\bWord (of|from) <span class="dn">Aluahim</span>')
+def word_of_yahuah(text):
+    return _WORD_OF_ALUAHIM.sub(r'Word \1 <span class="dn">Yahuah</span>', text)
+
+
 def main():
     """Transliterate every book, or only the ids named on the command line.
 
@@ -690,6 +703,8 @@ def main():
                 # Last: catch any unambiguous divine name still sitting in the
                 # text unwrapped (already-Hebrew source, study-notes, etc.).
                 new_t = wrap_bare_divine(new_t)
+                if book.get('id') in WORD_OF_YAHUAH_BOOKS:
+                    new_t = word_of_yahuah(new_t)
                 if new_t != v['t']:
                     v['t'] = new_t
                     changed += 1
