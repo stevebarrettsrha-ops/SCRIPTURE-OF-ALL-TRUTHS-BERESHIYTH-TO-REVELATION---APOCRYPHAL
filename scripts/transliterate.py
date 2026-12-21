@@ -657,12 +657,24 @@ def wrap_bare_divine(text):
 # "the Word of Yahuah", the formula the Tanak uses when the Word comes to a
 # naḇi (Bereshith 15:1, 1 Shamu'Al 15:10, Yirmayahu 1:4) and the Name of
 # Ḥazon 19:13. The English source reads "the Word of God", which the rules
-# above make "Aluahim"; this restores the Name. Only the capital-W Word (the
-# Person) is touched: "the word of Aluahim to Qayin" (a saying) stays.
+# above make "Aluahim"; this restores the Name.
+#   * Satan's lie to Adawm keeps "Aluahim": in 1 Adam 70:6 and 70:11 the
+#     "Word" is one he and his false mal'akim pretend to bring.
+#   * The two sayings to Qayin (1 Adam 79:20, 79:26), "the word of God",
+#     are the Word of 79:16 who asked "Where is Heḇal your brother?", so
+#     they take the capital W and the Name as well.
 # Idempotent: a second run finds nothing left to change.
 WORD_OF_YAHUAH_BOOKS = {"adam-eve-1", "adam-eve-2"}
+WORD_OF_YAHUAH_KEEP = {("adam-eve-1", "70", 6), ("adam-eve-1", "70", 11)}
+WORD_OF_YAHUAH_LOWER = {("adam-eve-1", "79", 20), ("adam-eve-1", "79", 26)}
 _WORD_OF_ALUAHIM = re.compile(r'\bWord (of|from) <span class="dn">Aluahim</span>')
-def word_of_yahuah(text):
+_LOWER_WORD_OF_ALUAHIM = re.compile(r'\bword of <span class="dn">Aluahim</span>')
+def word_of_yahuah(text, book_id=None, chapter=None, verse=None):
+    key = (book_id, str(chapter), verse)
+    if key in WORD_OF_YAHUAH_KEEP:
+        return text
+    if key in WORD_OF_YAHUAH_LOWER:
+        text = _LOWER_WORD_OF_ALUAHIM.sub('Word of <span class="dn">Yahuah</span>', text)
     return _WORD_OF_ALUAHIM.sub(r'Word \1 <span class="dn">Yahuah</span>', text)
 
 
@@ -704,7 +716,7 @@ def main():
                 # text unwrapped (already-Hebrew source, study-notes, etc.).
                 new_t = wrap_bare_divine(new_t)
                 if book.get('id') in WORD_OF_YAHUAH_BOOKS:
-                    new_t = word_of_yahuah(new_t)
+                    new_t = word_of_yahuah(new_t, book['id'], ch_str, v.get('n'))
                 if new_t != v['t']:
                     v['t'] = new_t
                     changed += 1
