@@ -690,6 +690,30 @@ def word_of_yahuah(text, book_id=None, chapter=None, verse=None):
     return _WORD_OF_ALUAHIM.sub(r'Word \1 <span class="dn">Yahuah</span>', text)
 
 
+# Post-pass: a man or an idol the source honours with a capital "Lord" or
+# "God". The divine rules key on the capital, so these few are named by
+# verse. Each pair is (styled text, plain text); idempotent.
+#   Judith 5:24       "Lord Holofernes"             -> "master Holofernes"
+#   Jubilees 13:28    the king of Sodom: "Our Lord Abram" -> "Our master Aḇram"
+#   Jubilees 22:18    to wood "You are my God"      -> "my aluah" (generic, CLAUDE.md)
+#                     to a stone "You are my Lord"  -> "my master"
+NOT_THE_NAME = {
+    ("apoc-judith", "5", 24): [
+        ('<span class="dn">Yahuah</span> Holofernes', 'master Holofernes')],
+    ("apoc-jubilees", "13", 28): [
+        ('Our <span class="dn">Yahuah</span> Aḇram', 'Our master Aḇram')],
+    ("apoc-jubilees", "22", 18): [
+        ('my <span class="dn">Aluahim</span>," and to a stone',
+         'my aluah," and to a stone'),
+        ('my <span class="dn">Yahuah</span> and you are my deliverer',
+         'my master and you are my deliverer')],
+}
+def not_the_name(text, book_id=None, chapter=None, verse=None):
+    for styled, plain in NOT_THE_NAME.get((book_id, str(chapter), verse), ()):
+        text = text.replace(styled, plain)
+    return text
+
+
 def main():
     """Transliterate every book, or only the ids named on the command line.
 
@@ -729,6 +753,7 @@ def main():
                 new_t = wrap_bare_divine(new_t)
                 if book.get('id') in WORD_OF_YAHUAH_BOOKS:
                     new_t = word_of_yahuah(new_t, book['id'], ch_str, v.get('n'))
+                new_t = not_the_name(new_t, book['id'], ch_str, v.get('n'))
                 if new_t != v['t']:
                     v['t'] = new_t
                     changed += 1
