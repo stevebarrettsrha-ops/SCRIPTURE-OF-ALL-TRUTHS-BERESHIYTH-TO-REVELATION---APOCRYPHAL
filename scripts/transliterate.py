@@ -326,13 +326,22 @@ PLACES = [
 
 # Theological / liturgical terms (case-sensitive — only lowercase forms unless
 # specified otherwise — Sabbath / Torah etc. capitalized in source map to capitalized targets).
-GENERIC_EXACT = {"lords", "lord", "gods", "god", "Christs", "Messiahs", "messiahs"}
+GENERIC_EXACT = {"lord and master", "master and lord", "lords", "lord", "gods", "god", "Christs", "Messiahs", "messiahs"}
 
 TERMS = [
     # Lowercase generics: a human lord, a heathen god. Never the Name, never
     # styled (CLAUDE.md: "god (singular, generic) → aluah"). The plurals
     # follow the Besorah's own wording — "Elohim of mighty ones and Master
     # of masters" (Dabarim 10:17). Matched lowercase only; see GENERIC_EXACT.
+    # A human "lord and master" is "adon and master" (אָדוֹן, lord):
+    # rendering both words "master" printed "my master and master" (Judith
+    # 5:20, 11:10; 1 Esdras 4:3; 1 Adam and Ḥawwah 59:6). Judith 5:20 reads
+    # "master and lord" in the source and is given the same "adon and
+    # master". The pair is listed whole, lowercase and exact-case
+    # (GENERIC_EXACT), so it outranks the bare "lord" rule; a capitalised
+    # "Lord and Master" is left to the divine rules.
+    ("lord and master",   "adon and master"),
+    ("master and lord",   "adon and master"),
     ("lords",        "masters"),
     ("lord",         "master"),
     ("gods",         "mighty ones"),
@@ -470,7 +479,10 @@ def build_replacements(divine, *groups):
                 pat = re.compile(
                     rf"{apos_guard}\b{body}{tail}(?='s\b|\b)", re.IGNORECASE)
             elif src in GENERIC_EXACT:
-                pat = re.compile(rf"\b{re.escape(src)}\b")
+                # Any run of spaces between the words of a phrase: the PDFs
+                # sometimes print two ("their lord and  master").
+                body = r"\s+".join(re.escape(w) for w in src.split())
+                pat = re.compile(rf"\b{body}\b")
             else:
                 pat = re.compile(
                     rf"{apos_guard}\b{re.escape(src)}(?='s\b|s\b|\b)",
